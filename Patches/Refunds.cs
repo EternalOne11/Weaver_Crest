@@ -264,21 +264,21 @@ internal sealed class TouchRefund : MonoBehaviour {
 	// Stuff like the weavenest doors
 	private static readonly string[] TinkTouchNames = ["Song_Gate", "Toll_machine", "Couriers Quest Giver"];
 
-        // Pinstress sleeping state before the fight... (may have issues)
-        private static readonly string[] ExactNames = ["Sleep Sprite"];
+    // Pinstress sleeping state before the fight... (may have issues)
+    private static readonly string[] ExactNames = ["Sleep Sprite"];
 
 	private void OnTriggerEnter2D(Collider2D other) {
 		if (!YenCrest.IsEquipped)
 			return;
 		GameObject obj = other.gameObject;
 
-		// Grave markers refund only when they have a rosary necklace
-		if (obj.name.IndexOf("grave_marker", System.StringComparison.OrdinalIgnoreCase) >= 0) {
-			Transform? rosary = obj.transform.Find("rosary");
-			if (rosary && rosary!.gameObject.activeInHierarchy)
-				BreakableRefund.HitObstacle();
-			return;
-		}
+	// Grave markers refund only when they have a rosary necklace
+	if (obj.name.IndexOf("grave_marker", System.StringComparison.OrdinalIgnoreCase) >= 0) {
+		Transform? rosary = obj.transform.Find("rosary");
+		if (rosary && rosary!.gameObject.activeInHierarchy)
+			BreakableRefund.HitObstacle();
+		return;
+	}
 
 		if (BreakableRefund.NameOrAncestorMatches(obj, ExcludedNames))
 			return;
@@ -289,11 +289,11 @@ internal sealed class TouchRefund : MonoBehaviour {
 			BreakableRefund.HitObstacle();
 	}
 
-        // Signs that can be hit or broken... (may have issues) 
-        private static readonly string[] SignNames = ["sign"];
-        private static bool IsHittableSign(GameObject obj) =>
-                (obj.GetComponent<Breakable>() || obj.GetComponent<HitRigidbody2D>() || obj.GetComponent<TinkEffect>())
-                && BreakableRefund.NameOrAncestorMatches(obj, SignNames);
+    // Signs that can be hit or broken... (may have issues) 
+    private static readonly string[] SignNames = ["sign"];
+	private static bool IsHittableSign(GameObject obj) =>
+            (obj.GetComponent<Breakable>() || obj.GetComponent<HitRigidbody2D>() || obj.GetComponent<TinkEffect>())
+			&& BreakableRefund.NameOrAncestorMatches(obj, SignNames);
 
 	// "Bop Collider" for objects floating in water.
 	private static bool IsFloatingObject(GameObject obj) {
