@@ -246,7 +246,7 @@ internal sealed class TouchRefund : MonoBehaviour {
 	private static readonly string[] TouchNames = [
 		// Bells, gongs and alarms
 		"Hornet_Core_bell", "kitchen_gong", "small_bell", "Bell Main", "spot_lamp_wheeled", "Docks Alarm", "caravan_signpost",
-		"Spike Collider", "Spike Hit", "Rosary Cannon Object", "Bellbeast Child", "Hanging Bell", "moss_berry", "drop pillar", 
+		"Spike Collider", "Spike Hit", "Rosary Cannon Object", "Bellbeast Child", "Hanging Bell", "moss_berry", "drop pillar", "Quest Board Pivot",
 		"Mapper_Ring", "Harpoon Ring", "purple_flower_set", "Hanging Dummy", "laundry_basket", "Mapper_Master_Ball", "Mapper Call Pole",
 		// Shell and rosary objects.
 		"Shell Shard Fossil", "shell_shard_string", "Geo Rock", "rosary_string", "rosary_shrine", "ant_item_string",
@@ -257,11 +257,15 @@ internal sealed class TouchRefund : MonoBehaviour {
 		"Conch Projectile", "Trobbio Bomb", "Trobbio Cross Bomb", "Vampire Gnat Sickle", "Hunter_Queen_ground_spear_grind", "Cloverstag White Sickle", 
 		"Ward Boss Spear", "Swamp Shaman Projectile", "Throwing Bell", "Lightning Bola Ball", "Rock Roller Bomb", "Grass Ball",
 	];
+
 	// Exclusion list
 	private static readonly string[] ExcludedNames = ["Geo Rock Empty", "Surface Water Region"];
 
-	// Weavenest door... 
-	private static readonly string[] TinkTouchNames = ["Song_Gate"];
+	// Stuff like the weavenest doors
+	private static readonly string[] TinkTouchNames = ["Song_Gate", "Toll_machine", "Couriers Quest Giver"];
+
+        // Pinstress sleeping state before the fight... (may have issues)
+        private static readonly string[] ExactNames = ["Sleep Sprite"];
 
 	private void OnTriggerEnter2D(Collider2D other) {
 		if (!YenCrest.IsEquipped)
@@ -280,9 +284,16 @@ internal sealed class TouchRefund : MonoBehaviour {
 			return;
 
 		if (BreakableRefund.NameOrAncestorMatches(obj, TouchNames) || IsPlainProjectile(obj) || IsFloatingObject(obj)
+                        || System.Array.IndexOf(ExactNames, obj.name) >= 0 || IsHittableSign(obj)
 			|| (obj.GetComponent<TinkEffect>() && BreakableRefund.NameOrAncestorMatches(obj, TinkTouchNames)))
 			BreakableRefund.HitObstacle();
 	}
+
+        // Signs that can be hit or broken... (may have issues) 
+        private static readonly string[] SignNames = ["sign"];
+        private static bool IsHittableSign(GameObject obj) =>
+                (obj.GetComponent<Breakable>() || obj.GetComponent<HitRigidbody2D>() || obj.GetComponent<TinkEffect>())
+                && BreakableRefund.NameOrAncestorMatches(obj, SignNames);
 
 	// "Bop Collider" for objects floating in water.
 	private static bool IsFloatingObject(GameObject obj) {
