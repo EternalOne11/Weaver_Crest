@@ -75,7 +75,7 @@ internal static class SilkMechanics {
 		BreakableRefund.HitEnemy();
 
 		if (MaskTrade.CancelCost()) {
-			// At a full spool the gain covers the held cost as there is room for no more
+                        // At a full spool the gain covers the held cost as there is room for no more
 			if (PlayerData.instance.silk < PlayerData.instance.CurrentSilkMax)
 				HalfSilk.AddHalfSilk(heroEffect: false);
 			return;
@@ -92,7 +92,7 @@ internal static class SilkMechanics {
 		BreakableRefund.HitEnemy();
 		// The held cost is paid out of the gain, unless the spool is full
 		PlayerData pd = PlayerData.instance;
-		if (pd.silk > SilkSpool.BindCost && pd.silk < pd.CurrentSilkMax)
+		if (pd.silk < pd.CurrentSilkMax)
 			HalfSilk.RemoveHalfSilk(interruptRegen: false);
 	}
 
@@ -169,6 +169,8 @@ internal static class MaskTrade {
 		AccessTools.FieldRefAccess<HeroController, HeroVibrationController>("vibrationCtrl");
 
 	internal static bool MaskCost(bool normalAttack = false) {
+		if (normalAttack)
+			sawHitbox = false;
 		if (DuringTrade()) {
 			Sounds.MuteForTrade(); // the wound voice replaces the normal attack grunt
 
@@ -195,20 +197,37 @@ internal static class MaskTrade {
 
 			hc.AddSilk(tradedLifeblood ? LifebloodSilk : Silk, false, SilkSpool.SilkAddSource.Normal, false);
 		}
-		// Visual delay at 9 silk (dipping below bind) and at a full spool 
-		PlayerData pd = PlayerData.instance;
-		bool delayCost = !HalfSilk.GetHasHalfSilk() && (pd.silk == SilkSpool.BindCost || pd.silk >= pd.CurrentSilkMax);
-		if (delayCost) {
-			pendingCosts.Enqueue((Time.time, normalAttack));
-			return true;
-		}
-		HalfSilk.RemoveHalfSilk(interruptRegen: false);
-		return false;
+		pendingCosts.Enqueue((Time.time, normalAttack));
+		return true;
 	}
 
+	// Half silk attack cost, triggers when an attack's hitbox ends.
 	internal static bool Swinging() {
+		bool hitbox = HitboxOut();
+		if (hitbox)
+			sawHitbox = true;
+		if (sawHitbox)
+			return hitbox;
 		var state = HeroController.instance.cState;
 		return state.attacking || state.downSpikeAntic || state.downSpiking || state.downAttacking;
+	}
+
+	private static bool sawHitbox;
+	private static readonly System.Collections.Generic.List<Collider2D> colliders = [];
+
+	private static bool HitboxOut() {
+		var m = YenCrest.Moveset;
+		GameObject?[] attacks = [m.Slash?.GameObject, m.AltSlash?.GameObject, m.UpSlash?.GameObject,
+			m.WallSlash?.GameObject, m.DownSlash?.GameObject, m.DashSlash?.GameObject];
+		foreach (GameObject? attack in attacks) {
+			if (!attack || !attack!.activeInHierarchy)
+				continue;
+			attack.GetComponentsInChildren(false, colliders);
+			foreach (Collider2D col in colliders)
+				if (col.enabled)
+					return true;
+		}
+		return false;
 	}
 
 	internal const float WeaveWindow = 0.5f;
@@ -226,6 +245,8 @@ internal static class MaskTrade {
 			pendingCosts.Clear();
 			return;
 		}
+		if (pendingCosts.Count == 0)
+			return;
 		bool swinging = Swinging();
 		while (pendingCosts.Count > 0) {
 			var (time, normalAttack) = pendingCosts.Peek();
@@ -353,7 +374,6 @@ internal static class HalfSilkHeart {
 		hadHalf = hasHalf;
 	}
 }
-
 // Halves the cost of wisp Lantern to now use only 1 half silk.
 [HarmonyPatch]
 internal static class WispHalfCost {
