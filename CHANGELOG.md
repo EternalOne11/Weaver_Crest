@@ -34,7 +34,7 @@ Tied to either thunderstore.toml or ResourceUtils.cs. (probably system language 
 - Config option reordering (in the next modmenu update, implementing my pull request)
 - Improved item pickup logic, so it can be made compatible with Randomizers. 
 
-### 1.1.1-1.1.8
+### 1.1.1-1.1.9
 - **X.1** Fixed Respawn point on binding the crest being wrong...
 - **X.2** Turned hold bind on by default (will require manual change in config settings for people updating) **major gameplay change... honestly should have enabled it from the start.**
 - Expanded parry refunds to many projectiles from bosses and enemies.
@@ -47,9 +47,17 @@ Tied to either thunderstore.toml or ResourceUtils.cs. (probably system language 
 - Many missed and misc objects added, including weavenest doors, shakra rings, and moss berries.
 - **X.5** Added a few more things I missed to refund system, mainly floating objects which you can pogo.
 - **X.6** Mistake upload no changes from 1.1.5
-- **X.7** Removed half silk after bind. Given the context of vanilla gameplay, along with the buffs to the refund system, switching to hold bind, and the half silk heart, this feels unneeded... (also didnt like how it played during testing... (just wait for the silk hearts to regenerate) **I compiled the wrong build so it was not in 1.1.5 oop, and failed to replace it... causing 1.1.6)*
-- **X.8** Reworked half silk cost timing... (to fix bugs and make it follow the hitbox, which fixes many visual and timing issues)
-This also includes additions to refunds, like breakable and hittable signs.
+- **X.7** Removed half silk after bind. Given the context of vanilla gameplay, along with the buffs to the refund system, switching to hold bind, and the half silk heart, this feels unneeded... (also didnt like how it played during testing... just wait for the silk hearts to regenerate) 
+- **I compiled the wrong build so it was not in 1.1.5 oop, and failed to replace it... causing 1.1.6)**
+- **X.8** Reworked half silk cost timing... (to fix bugs and make it follow the hitbox, which fixes many visual and timing issues) **Overall its now delayed until after the attack ends, instead of happening instantly**
+- This also includes additions to refunds, like breakable and hittable signs.
+- **X.9** Cleaned up the refund system a bit, and also added some new things to the system.
+- Removed hit logger I accidently left in 1.1.9
+
+## 1.2.0-1.2.1
+- Sea of Sorrow Compatability (new refunds not included)
+- **X.1** Added silk refunds to new things added in Sea of Sorrow
+- Fixed some issues tied to binding the crest (due to dlc)
 
 ## Playtests pre 1.0.0
 ### PT1
@@ -94,7 +102,6 @@ First playtest
 - Parry refunds haven't experimented much
 - 1 bug fixed this time. (silkthread 9 silk spam) 
 - And a config for which slot, the silk slot binding puts it into. 
-
 
 ### PT6
 - Icon.png now included
