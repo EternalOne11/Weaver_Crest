@@ -82,33 +82,23 @@ public partial class Weaver_CrestPlugin : BaseUnityPlugin
 
 		UnlockMenu.Register(Config);
 		
-		Harmony.PatchAll(typeof(Moveset));
-		Harmony.PatchAll(typeof(HalfSilk));
-		Harmony.PatchAll(typeof(EvaOptOut));
-		Harmony.PatchAll(typeof(SilkMechanics));
-		Harmony.PatchAll(typeof(HalfSilkHeart));
-		Harmony.PatchAll(typeof(ToolDamage));
-		Harmony.PatchAll(typeof(ClawmirrorSize));
-		Harmony.PatchAll(typeof(UpPatch));
-		Harmony.PatchAll(typeof(WallPatch));
-		Harmony.PatchAll(typeof(ChargedPatch));
-		Harmony.PatchAll(typeof(DashPatch));
-		Harmony.PatchAll(typeof(DownPatch));
-		Harmony.PatchAll(typeof(AttackGrunts));
-		Harmony.PatchAll(typeof(HalfKnockback));
-		Harmony.PatchAll(typeof(BreakableRefund));
-		Harmony.PatchAll(typeof(ShardWallRefund));
-		Harmony.PatchAll(typeof(SkillAutoEquip));
-		Harmony.PatchAll(typeof(BindSoundBlock));
-		Harmony.PatchAll(typeof(SpaHalfSilk));
-		Harmony.PatchAll(typeof(EnemySilkDrain));
-		Harmony.PatchAll(typeof(WispHalfCost));
-		Harmony.PatchAll(typeof(CountHalfSilk));
-		Harmony.PatchAll(typeof(SlashFlipCancel));
-		Harmony.PatchAll(typeof(Vyrmling));
-		Harmony.PatchAll(typeof(NoCompletion)); //Remove once you add the chapel
-		Harmony.PatchAll(typeof(CrestText));
-		Harmony.PatchAll(typeof(LocketSpawn));
+		// Each class is patched on its own, so one patch the game update broke is logged instead of stopping the rest
+		System.Type[] patchClasses = [
+			typeof(Moveset), typeof(HalfSilk), typeof(EvaOptOut), typeof(SilkMechanics), typeof(HalfSilkHeart),
+			typeof(ToolDamage), typeof(ClawmirrorSize), typeof(UpPatch), typeof(WallPatch), typeof(ChargedPatch),
+			typeof(DashPatch), typeof(DownPatch), typeof(AttackGrunts), typeof(HalfKnockback), typeof(BreakableRefund),
+			typeof(FsmHitRefund), typeof(ShardWallRefund), typeof(SkillAutoEquip), typeof(BindSoundBlock),
+			typeof(SpaHalfSilk), typeof(EnemySilkDrain), typeof(WispHalfCost), typeof(CountHalfSilk), typeof(CrestText),
+			typeof(SlashFlipCancel), typeof(Vyrmling), typeof(NoCompletion), typeof(LocketSpawn), typeof(ShrineRespawn),
+		];
+		foreach (System.Type type in patchClasses) {
+			try {
+				Harmony.PatchAll(type);
+			}
+			catch (System.Exception e) {
+				Log.LogError($"Patch failed in {type.Name}: {e.GetBaseException().Message}");
+			}
+		}
 
 		RegisterCrest();
 		HalfSilk.Initialize();
