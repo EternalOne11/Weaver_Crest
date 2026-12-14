@@ -126,7 +126,7 @@ internal static class BreakableRefund {
 	}
 
 	// Coral nuts, Kratt, and a few others
-	private static readonly string[] HitResponseNames = ["Coral Nut", "Coral Crust Tree", "Kratt", "jail_gate", "Snowflake", "Clover", "Scarecraw"];
+	private static readonly string[] HitResponseNames = ["Coral Nut", "Coral Crust Tree", "Kratt", "jail_gate", "Snowflake", "Clover", "Scarecraw", "bay_bubble_plant"];
 
 	[HarmonyPatch(typeof(HitResponse), nameof(HitResponse.Hit))]
 	[HarmonyPrefix]
@@ -199,15 +199,9 @@ internal static class BreakableRefund {
 	private static readonly string[] ObstacleNames = ["Vine", "Trap", "Wire", "Branch", "Twig", "explod", "deposit", "Crust", "Lever",
 		"One Way", "break_tube", "Cage", "jail", "Float Crystal", "Wisp Pyre", "DropBomb", "Flea Rescue", "Bell Wall", "Memory Orb", "Chest"];
 
-	[HarmonyPatch(typeof(HutongGames.PlayMaker.Actions.ReceivedDamageBase),
-		nameof(HutongGames.PlayMaker.Actions.ReceivedDamageBase.RespondToHit))]
-	[HarmonyPostfix]
-	private static void AfterFsmHit(HutongGames.PlayMaker.Actions.ReceivedDamageBase __instance,
-		HitInstance damageInstance, bool __result) {
-		if (!__result || !Moveset.IsOurAttack(damageInstance.Source))
-			return;
-		GameObject owner = __instance.Fsm.GameObject;
-                if (__instance.Fsm.GetState("Can Break?") != null || (owner && NameMatches(owner, ObstacleNames)))
+	internal static void FsmObstacleHit(HutongGames.PlayMaker.Actions.ReceivedDamageBase action) {
+		GameObject owner = action.Fsm.GameObject;
+		if (action.Fsm.GetState("Can Break?") != null || (owner && NameMatches(owner, ObstacleNames)))
 			HitObstacle();
 	}
 
@@ -223,6 +217,24 @@ internal static class BreakableRefund {
 		if (bouncing && !wasBouncing)
 			HitObstacle();
 		wasBouncing = bouncing;
+	}
+}
+
+[HarmonyPatch]
+internal static class FsmHitRefund {
+	private static readonly System.Reflection.MethodInfo? CanRespondToHit =
+		AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.ReceivedDamageBase), "CanRespondToHit");
+
+	private static System.Reflection.MethodBase TargetMethod() =>
+		AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.ReceivedDamageBase), "Hit", [typeof(HitInstance)]);
+
+	[HarmonyPrefix]
+	private static void BeforeFsmHit(HutongGames.PlayMaker.Actions.ReceivedDamageBase __instance, HitInstance __0) {
+		if (!Moveset.IsOurAttack(__0.Source))
+			return;
+		if (CanRespondToHit != null && !(bool)CanRespondToHit.Invoke(__instance, [__0]))
+			return;
+		BreakableRefund.FsmObstacleHit(__instance);
 	}
 }
 
@@ -245,24 +257,28 @@ internal sealed class TouchRefund : MonoBehaviour {
 		"Hornet_Core_bell", "kitchen_gong", "small_bell", "Bell Main", "Hanging Bell", "Docks Alarm", "caravan_signpost",  "spot_lamp_wheeled",
 		"Spike Collider", "Spike Hit", "Rosary Cannon Object", "moss_berry", "purple_flower_set", "drop pillar", "Quest Board Pivot",
 		"Harpoon Ring", "Hanging Dummy", "laundry_basket", "Mapper_Ring", "Mapper_Master_Ball", "Mapper Call Pole",  "Bellbeast Child", 
+		// Sea of Sorrow stuff
+		"Saltspore", "Catching Game Fish", "pirate_chime", "Pirate_Cannon_Cart", "airship_wheel", "Pustule", "Bay_break_engine",
+		"Break Window", "paint_easel", "Clam Ground", "Clam Air", "Bay Jelly Giant",
 		// Shell and rosary objects.
 		"Shell Shard Fossil", "shell_shard_string", "Geo Rock", "rosary_string", "rosary_shrine", "ant_item_string",
-		"Song Shard Barrel", "rosary_bucket", "rosary_cache", "Craw_home", "Flea Festival Pinata",
+		"Shard Barrel", "rosary_bucket", "rosary_cache", "Craw_home", "Flea Festival Pinata", "barnacle_shell_net_break", "rosary_pile",
 		// Enemy projectiles and attacks the needle clanks off
 		"DF Lava Rock", "AtkBell", "DropBell", "Bomb", "Giant Centipede Coil", "Throwing Bell", 
 		"Grass Ball", "Pin Projectile", "Shield Projectile", "Coral Flyer Throw Projectile",
 		"Conch Projectile", "Vampire Gnat Sickle", "Hunter_Queen_ground_spear_grind", "Cloverstag White Sickle", 
-		"Ward Boss Spear", "Swamp Shaman Projectile", "Lightning Bola Ball", "DefeatedCentipede", 
+		"Ward Boss Spear", "Swamp Shaman Projectile", "Lightning Bola Ball", "DefeatedCentipede", "Gull Glob", 
+		"Cannonball",
 	];
 
-	//Weavenest gate and signs
-	private static readonly string[] HitPartNames = ["Song_Gate", "sign", "Toll_machine", "Couriers Quest Giver"];
+	private static readonly string[] HitPartNames = ["Song_Gate", "sign", "Toll_machine", "Couriers Quest Giver", "telescope",
+		"Pirate_Cannon_Mounted", "pearl_clam", "pirate_shell_bench"];
 
     // Refunds some exact object names, only the child names not the parent
     private static readonly string[] ExactNames = ["Sleep Sprite", "Projectile"];
 
 	// Exclusion list
-        private static readonly string[] ExcludedNames = ["Geo Rock Empty", "Surface Water Region"];
+        private static readonly string[] ExcludedNames = ["Geo Rock Empty", "Surface Water Region", "Physics Pusher"];
 
 	private void OnTriggerEnter2D(Collider2D other) {
 		if (!YenCrest.IsEquipped)
@@ -281,7 +297,8 @@ internal sealed class TouchRefund : MonoBehaviour {
 	}
 
 	private static bool IsHittablePart(GameObject obj) =>
-		obj.GetComponent<Breakable>() || obj.GetComponent<HitRigidbody2D>() || obj.GetComponent<TinkEffect>();
+		obj.GetComponent<Breakable>() || obj.GetComponent<BreakableHolder>() || obj.GetComponent<HitRigidbody2D>()
+		|| obj.GetComponent<TinkEffect>();
 
 	// Grave markers with rosaries
 	private static bool IsGrave(GameObject obj) =>
