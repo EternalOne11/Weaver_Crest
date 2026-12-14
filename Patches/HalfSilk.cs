@@ -853,7 +853,7 @@ public static class HalfSilk
         return currentPos;
     }
 
-    [HarmonyPatch(typeof(HeroController), nameof(HeroController.Die), [typeof(bool), typeof(bool)])]
+    [HarmonyPatch(typeof(HeroController), nameof(HeroController.Die))]
 	[HarmonyPostfix]
 	private static void ResetOnDeath()
     {
