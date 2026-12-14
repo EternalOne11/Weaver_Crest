@@ -19,10 +19,10 @@ namespace Weaver_Crest.Patches;
 // The Weaver crest chapel/corpse
 public static class Chapel {
 	// Where the shrine/corpse is
-	private const string ShrineScene = "Peak_10";
+	internal const string ShrineScene = "Peak_10";
 	private static readonly Vector2 ShrinePosition = new(32f, 33.2f);
 
-	private const string RespawnMarkerName = "Death Respawn Marker";
+	internal const string RespawnMarkerName = "Death Respawn Marker";
 	private static readonly Vector2 RespawnPosition = new(31f, 32f);
 	private const bool RespawnFacingRight = true;
 
@@ -165,6 +165,12 @@ public static class Chapel {
 		crestSet2.AddTransition("FINISHED", "Set Hero Facing");
 
 		State("Crest Msg").InsertMethod(0, () => StopEffects(vars));
+
+		if (fsm.GetState("Fade Back") is FsmState fadeBack) {
+			foreach (var action in fadeBack.Actions.OfType<TransitionToAudioSnapshot>())
+				action.Enabled = false;
+			fadeBack.AddMethod(RestoreRoomAtmos);
+		}
 		State("End 2").AddMethod(() => fsm.SetState("Inactive"));
 
 		// The corpse Hornet binds, in place of the vanilla figure
@@ -241,6 +247,24 @@ public static class Chapel {
 				effect.SetActive(false);
 	}
 
+	// The room's ambience gets reapplied like normal crests
+	private static readonly AccessTools.FieldRef<CustomSceneManager, AtmosCue> RoomAtmosCue =
+		AccessTools.FieldRefAccess<CustomSceneManager, AtmosCue>("atmosCue");
+
+	private static void RestoreRoomAtmos() {
+		CustomSceneManager? room = Object.FindFirstObjectByType<CustomSceneManager>();
+		GameManager? gm = GameManager.instance;
+		if (!room || !gm)
+			return;
+		AtmosCue? cue = RoomAtmosCue(room!);
+		if (cue) {
+			gm!.AudioManager.ClearAtmosOverrides();
+			gm.AudioManager.ApplyAtmosCue(cue, room!.transitionTime, markWaitForAtmos: true);
+		}
+		if (room!.atmosSnapshot)
+			AudioManager.TransitionToAtmosOverride(room.atmosSnapshot, room.transitionTime);
+	}
+
         // The Weaver crest's glow art
 	private const string GlowArt = "CrestGlow.png";
 	private const float GlowPixelsPerUnit = 42f;
@@ -278,7 +302,7 @@ internal static class UnlockMenu {
 		config.Bind("Unlock", "Force unlock", false, new BepInEx.Configuration.ConfigDescription(
 			"Unlocks the Weaver crest in the loaded save.", null,
 			(Silksong.ModMenu.Plugin.ConfigEntryFactory.MenuElementGenerator)Button,
-			new ConfigurationManagerAttributes { Order = 3 }));
+			new ConfigurationManagerAttributes { Order = 7 }));
 
 	private static bool Button(BepInEx.Configuration.ConfigEntryBase entry, out Silksong.ModMenu.Elements.MenuElement element) {
 		var button = new Silksong.ModMenu.Elements.TextButton("Forcefully unlock Crest",
@@ -309,5 +333,19 @@ internal static class CrestText {
 			EquipText(crest) = EquipText(vanilla!);
 		}
 		GetPromptDesc(crest) = YenDesc;
+	}
+}
+
+// Save point stuff
+[HarmonyPatch]
+internal static class ShrineRespawn {
+	[HarmonyPatch(typeof(SceneTeleportMap), nameof(SceneTeleportMap.GetTeleportMap))]
+	[HarmonyPostfix]
+	private static void AddShrineRespawn(System.Collections.Generic.Dictionary<string, SceneTeleportMap.SceneInfo> __result) {
+		if (__result == null || !__result.TryGetValue(Chapel.ShrineScene, out var info))
+			return;
+		object points = info.RespawnPoints;
+		if (points is System.Collections.Generic.List<string> list && !list.Contains(Chapel.RespawnMarkerName))
+			list.Add(Chapel.RespawnMarkerName);
 	}
 }
