@@ -30,6 +30,7 @@ Note that moveset and Evo optout are still from queencrest.
 [BepInDependency("org.silksong-modding.fsmutil", "0.3.17")]
 [BepInDependency("org.silksong-modding.assethelper", "1.3.0")]
 [BepInDependency("org.silksong-modding.modmenu", "1.0.0")]
+[BepInDependency(ModCompat.DebugModGuid, BepInDependency.DependencyFlags.SoftDependency)]
 
 public partial class Weaver_CrestPlugin : BaseUnityPlugin
 {
@@ -122,6 +123,9 @@ public partial class Weaver_CrestPlugin : BaseUnityPlugin
 
 			// Projectile refund logic
 			TouchRefund.AddToAttacks();
+
+			// Mod compatability stuff
+			ModCompat.AddToCrestWheel();
 			
 			// Longclaw
 			var m = YenCrest.Moveset;
@@ -151,6 +155,7 @@ public partial class Weaver_CrestPlugin : BaseUnityPlugin
 		float slotOffset = (0.5f - pivot.y) * (linework.rect.height / linework.pixelsPerUnit);
 
 		YenCrest = NeedleforgePlugin.AddCrest(YenId, YenName, YenDesc, linework, silhouette, glow);
+		ModCompat.AddToDebugMod(silhouette);// Debug mod unlock option
 		YenCrest.UnlockedAtStart = false; // unlocked by Chapel instead (automatically, or at the shrine)
 		YenCrest.HudFrame.ProfileIcon = LoadEmbeddedPngAsSprite("CrestIcon.png");// Save profile for normal save
 		YenCrest.HudFrame.SteelProfileIcon = LoadEmbeddedPngAsSprite("CrestIcon_S.png"); // Save profile for Steel soul
