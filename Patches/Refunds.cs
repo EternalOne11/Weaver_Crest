@@ -9,14 +9,14 @@ namespace Weaver_Crest.Patches;
 // Refund settings...
 [HarmonyPatch]
 internal static class BreakableRefund {
-	private static bool swingOpen, hitObstacle, hitEnemy, hitThorn, parried, costOnHold;
+	private static bool swingOpen, hitObstacle, hitBreakable, hitEnemy, hitThorn, parried, costOnHold;
 	private static float swingStart;
 
 	internal static void StartSwing(bool deferredCost) {
 		EndSwing();
 		swingOpen = true;
 		swingStart = Time.time;
-		hitObstacle = hitEnemy = hitThorn = parried = false;
+		hitObstacle = hitBreakable = hitEnemy = hitThorn = parried = false;
 		costOnHold = deferredCost;
 	}
 
@@ -47,7 +47,9 @@ internal static class BreakableRefund {
 		swingOpen = false;
 		if (!YenCrest.IsEquipped)
 			return;
-		if (!RefundSetting.Value || (!parried && !hitObstacle) || hitEnemy || hitThorn)
+		bool essential = RefundSetting.Value && (parried || hitObstacle);
+		bool nonEssential = ObjectRefundSetting.Value && hitBreakable;
+		if ((!essential && !nonEssential) || hitEnemy || hitThorn)
 			return;
 		if (costOnHold)
 			MaskTrade.CancelCost();
@@ -78,13 +80,13 @@ internal static class BreakableRefund {
 	
 	private static int podHitFrame = -1;
 
-	// Bounce pods, wasp hives and lazy flyer pogo
+	// Bounce pods, wasp hives, black thread masses and lazy flyer pogo
 	[HarmonyPatch(typeof(HealthManager), nameof(HealthManager.TakeDamage), [typeof(HitInstance)])]
 	[HarmonyPrefix]
 	private static void BeforePodHit(HealthManager __instance, HitInstance hitInstance) {
 		bool fromAbove = DirectionUtils.GetCardinalDirection(hitInstance.Direction) == 3;
 		bool notEnemy = __instance.GetComponent<BouncePod>()
-			|| NameMatches(__instance.gameObject, ["Hive"])
+			|| NameMatches(__instance.gameObject, ["Hive", "Black_Thread_Core"])
 			|| (fromAbove && NameMatches(__instance.gameObject, ["Lazy Flyer"]));
 		if (notEnemy && Moveset.IsOurAttack(hitInstance.Source)) {
 			podHitFrame = Time.frameCount;
@@ -108,13 +110,23 @@ internal static class BreakableRefund {
 	// Breakables, like wisp fire lanterns, coral stalactites, and others.
 	private static readonly string[] BreakableNames = ["Stalactite", "Wispfire", "Wisp Flame Lantern", "Slab Chain cage",
 		"plank_wall", "Hang Sack", "Breakable_cage", "Giant Flea Cage", "drop_planks", "pressure_plate", "lift_break_poles",
-		"blocker struts", "Junk_Pile", "Confessional", "cog_mecanism", "Song Knight Tube", "Breakable Window", "weaver_gate_ring", "charm_break_wall"];
+		"blocker struts", "Junk_Pile", "Confessional", "cog_mecanism", "Song Knight Tube", "Breakable Window", "weaver_gate_ring", "charm_break_wall", "Collapse_wall"];
 
 	[HarmonyPatch(typeof(Breakable), nameof(Breakable.Hit))]
 	[HarmonyPrefix]
 	private static void ObstacleBreakableHit(Breakable __instance, HitInstance damageInstance, bool ___isBroken) {
-		if (!___isBroken && NameOrAncestorMatches(__instance.gameObject, BreakableNames) && Moveset.IsOurAttack(damageInstance.Source))
+		if (___isBroken || !Moveset.IsOurAttack(damageInstance.Source))
+			return;
+		if (NameOrAncestorMatches(__instance.gameObject, BreakableNames))
 			HitObstacle();
+		else
+			HitBreakable();
+	}
+
+	// Object refunds: any other breakable object, like background pots, lamps and decorations
+	internal static void HitBreakable() {
+		if (swingOpen && YenCrest.IsEquipped)
+			hitBreakable = true;
 	}
 
 	// Vine platforms
@@ -126,7 +138,7 @@ internal static class BreakableRefund {
 	}
 
 	// Coral nuts, Kratt, and a few others
-	private static readonly string[] HitResponseNames = ["Coral Nut", "Coral Crust Tree", "Kratt", "jail_gate", "Snowflake", "Clover", "Scarecraw", "bay_bubble_plant"];
+	private static readonly string[] HitResponseNames = ["Coral Nut", "Coral Crust Tree", "Kratt", "jail_gate", "Snowflake", "Clover", "Scarecraw", "bay_bubble_plant", "attic_ladder"];
 
 	[HarmonyPatch(typeof(HitResponse), nameof(HitResponse.Hit))]
 	[HarmonyPrefix]
@@ -256,10 +268,9 @@ internal sealed class TouchRefund : MonoBehaviour {
 		// Bells, hazards, collectables, alarms, etc
 		"Hornet_Core_bell", "kitchen_gong", "small_bell", "Bell Main", "Hanging Bell", "Docks Alarm", "caravan_signpost",  "spot_lamp_wheeled",
 		"Spike Collider", "Spike Hit", "Rosary Cannon Object", "moss_berry", "purple_flower_set", "drop pillar", "Quest Board Pivot",
-		"Harpoon Ring", "Hanging Dummy", "laundry_basket", "Mapper_Ring", "Mapper_Master_Ball", "Mapper Call Pole",  "Bellbeast Child", 
-		// Sea of Sorrow stuff
+		"Harpoon Ring", "Hanging Dummy", "laundry_basket", "Mapper_Ring", "Mapper_Master_Ball", "Mapper Call Pole",  "Bellbeast Child",
 		"Saltspore", "Catching Game Fish", "pirate_chime", "Pirate_Cannon_Cart", "airship_wheel", "Pustule", "Bay_break_engine",
-		"Break Window", "paint_easel", "Clam Ground", "Clam Air", "Bay Jelly Giant",
+		"Break Window", "paint_easel", "Clam Ground", "Clam Air", "Bay Jelly Giant", "Gramaphone", "Reelbug Enemy", "Snail_Shell",
 		// Shell and rosary objects.
 		"Shell Shard Fossil", "shell_shard_string", "Geo Rock", "rosary_string", "rosary_shrine", "ant_item_string",
 		"Shard Barrel", "rosary_bucket", "rosary_cache", "Craw_home", "Flea Festival Pinata", "barnacle_shell_net_break", "rosary_pile",
@@ -292,9 +303,36 @@ internal sealed class TouchRefund : MonoBehaviour {
 			: BreakableRefund.NameOrAncestorMatches(obj, TouchNames)
 				|| System.Array.IndexOf(ExactNames, obj.name) >= 0
 				|| (IsHittablePart(obj) && BreakableRefund.NameOrAncestorMatches(obj, HitPartNames))
-				|| IsFloatingObject(obj))
+				|| IsFloatingObject(obj)
+				|| (FollowedObject(obj) is GameObject followed && BreakableRefund.NameOrAncestorMatches(followed, TouchNames))
+				|| IsNpcTink(obj)
+				|| IsHittableGate(obj))
 			BreakableRefund.HitObstacle();
 	}
+
+	// Bugfix for laundry baskets... since they are a bit weird
+	private static GameObject? FollowedObject(GameObject obj) {
+		Component follow = obj.GetComponent<Rb2dFollowWithVelocity>();
+		if (!follow)
+			return null;
+		foreach (var field in AccessTools.GetDeclaredFields(follow.GetType())) {
+			switch (field.GetValue(follow)) {
+				case Component target when target && target.gameObject != obj:
+					return target.gameObject;
+				case GameObject target when target && target != obj:
+					return target;
+			}
+		}
+		return null;
+	}
+
+	// NPCs the needle clanks off, with a TinkEffect
+	private static bool IsNpcTink(GameObject obj) =>
+		obj.GetComponent<TinkEffect>() && obj.GetComponentInParent<PlayMakerNPC>();
+
+	// Gates and doors that react to being hit
+	private static bool IsHittableGate(GameObject obj) =>
+		obj.GetComponentInParent<Gate>() && (IsHittablePart(obj) || obj.GetComponentInParent<HitResponse>());
 
 	private static bool IsHittablePart(GameObject obj) =>
 		obj.GetComponent<Breakable>() || obj.GetComponent<BreakableHolder>() || obj.GetComponent<HitRigidbody2D>()
