@@ -56,10 +56,10 @@ internal static class ModCompat {
 	}
 
 	// DebugMod: adds a Weaver crest tile to its Crests section, so it can be unlocked and locked like the vanilla crests.
-		internal static void AddToDebugMod(Sprite icon) {
+	internal static void AddToDebugMod(Sprite icon) {
 		if (FindPlugin(DebugModGuid) is not BaseUnityPlugin plugin)
 			return;
-		var addCrest = AccessTools.Method(plugin.GetType(), "AddCrestToItemsPanel", [typeof(string), typeof(Sprite)]);
+		var addCrest = AccessTools.Method(plugin.GetType(), "AddCustomCrest", [typeof(string), typeof(Sprite)]);
 		if (addCrest == null)
 			return;
 		try {
