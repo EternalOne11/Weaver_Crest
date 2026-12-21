@@ -55,6 +55,23 @@ public static class Chapel {
 		vanillaShrine = ManagedAsset<GameObject>.FromSceneAsset(VanillaShrineScene, VanillaShrinePath);
 		SceneManager.sceneLoaded += PlaceRespawnMarker;
 		SceneManager.sceneLoaded += PlaceShrine;
+		SceneManager.sceneLoaded += PreloadShrine;
+	}
+
+	private static bool preloading;
+
+	// Loads the vanilla shrine as soon as a save is being played, so the first visit to the room has the corpse.
+	private static void PreloadShrine(Scene scene, LoadSceneMode mode) {
+		if (vanillaShrine == null || vanillaShrine.HasBeenLoaded || preloading
+			|| !GameManager.instance || PlayerData.instance == null || scene.name == "Menu_Title")
+			return;
+		preloading = true;
+		GameManager.instance.StartCoroutine(Preload());
+	}
+
+	private static IEnumerator Preload() {
+		yield return vanillaShrine!.Load();
+		preloading = false;
 	}
 
         // Respawn point sets when you bind the crest.
@@ -90,6 +107,8 @@ public static class Chapel {
                 // The vanilla shrine
 		if (vanillaShrine == null)
 			yield break;
+		// Waits for the preload
+			yield return null;
 		if (!vanillaShrine.HasBeenLoaded)
 			yield return vanillaShrine.Load();
 		if (!vanillaShrine.Handle.IsDone || vanillaShrine.Handle.Status != AsyncOperationStatus.Succeeded || !vanillaShrine.Handle.Result) {
@@ -117,12 +136,12 @@ public static class Chapel {
 		shrine.SetActive(true);
 	}
 
-	// The vanilla chapel FSM features copied for weaver crest
-	private static bool SetUpShrine(GameObject shrine) {
-		PlayMakerFSM? fsm = shrine.GetComponents<PlayMakerFSM>().FirstOrDefault(f => f.FsmName == ShrineFsm);
-		ToolCrest? crest = ToolItemManager.GetCrestByName(YenId);
-		if (!fsm || !crest) {
-			return false;
+		// The vanilla chapel FSM features copied for weaver crest
+		private static bool SetUpShrine(GameObject shrine) {
+			PlayMakerFSM? fsm = shrine.GetComponents<PlayMakerFSM>().FirstOrDefault(f => f.FsmName == ShrineFsm);
+			ToolCrest? crest = ToolItemManager.GetCrestByName(YenId);
+			if (!fsm || !crest) {
+				return false;
 		}
 		if (!fsm!.Fsm.preprocessed)
 			fsm.Preprocess();
