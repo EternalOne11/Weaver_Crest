@@ -1,16 +1,16 @@
 # Crest of the Weaver
-- This crest is fully custom and themed around the Weavers and the use of silk.
+- This crest is fully custom and themed around the Weavers and the use of silk, I have attempted to balance it around the vanilla crests.
 - This mod has been in the works for over a year, and has been designed to be a template for other custom crests.
 - **The crest is unlocked by binding a weaver in mt fay, in the lore tablet room, or via config.** (chapel not done yet, but this is the room that will be reworked) [This room actually was reworked/shrunk in 2022, as it was the original shaman/weaver crest chapel.]
 - There is a manual unlock option in modmenu options, which also houses several gameplay changing features.
 - Languages available In game for all existing Silksong options (some MTL, some manual)
-- **1.2.0/1 Adds Sea of Sorrow Compatability, new refunds are included in the latter.**
+- **1.2.0+ Adds Sea of Sorrow Compatability and new refunds included in later versions**
 
 ## Installation and Compatibility
 - This mod requires I18n, Needleforge, Unity Helper, fsm util, AssetHelper, and modmenu.
 - This mod is safe to install and uninstall from an existing save.
 - When uninstalled and then reinstalled, the save the data regarding the crests status  should remain intact. This includes weather its locked or unlocked, along with the  unlocked crest sockets and collected memory lockets.
-- This mod has full compatability with Architect, and crest shuffler.
+- This mod has full compatability with Architect, crest shuffler, crestwheel, and debug mod as of 1.2.3
 
 ## Custom Mechanics
 - There are 6 custom mechanics that are central to this mod.
