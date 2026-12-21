@@ -54,10 +54,17 @@ Tied to either thunderstore.toml or ResourceUtils.cs. (probably system language 
 - **X.9** Cleaned up the refund system a bit, and also added some new things to the system.
 - Removed hit logger I accidently left in 1.1.9
 
-## 1.2.0-1.2.1
+## 1.2.0-1.2.3
 - Sea of Sorrow Compatability (new refunds not included)
 - **X.1** Added silk refunds to new things added in Sea of Sorrow
 - Fixed some issues tied to binding the crest (due to dlc)
+- **X.2** Added compatability to Crest Wheel.
+- **X.3** Refund additions, including door clanks, npcs that you can hit, void masses, and a few oversights and bugs fixed. 
+- Added Config option for all breakable objects to refund silk... Off by default
+- Added compatability with debug mod menu
+- Hopefully fixed bug causing weaver corpse to not spawn. 
+- (I decided to include things I had decided against, due to plans to semi nerf the bind to make it more distinct from seafarer)
+
 
 ## Playtests pre 1.0.0
 ### PT1
