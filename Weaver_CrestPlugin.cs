@@ -47,6 +47,7 @@ public partial class Weaver_CrestPlugin : BaseUnityPlugin
 	internal static ConfigEntry<bool> WispCostSetting { get; private set; } = null!;
 	internal static ConfigEntry<bool> ChargedFloatSetting { get; private set; } = null!;
 	internal static ConfigEntry<RedSlotChoice> RedSlotSetting { get; private set; } = null!;
+	internal static ConfigEntry<bool> ObjectRefundSetting { get; private set; } = null!;
 	
 	internal const string
 		YenId = "Weaver";
@@ -80,6 +81,9 @@ public partial class Weaver_CrestPlugin : BaseUnityPlugin
 		WispCostSetting = Config.Bind("Misc", "Halves the cost Wisp Lantern", false, new ConfigDescription(
 			"The Wisp Lantern now costs half a silk instead when equiped on the Weaver crest.",
 			null, new ConfigurationManagerAttributes { Order = 6 }));
+		ObjectRefundSetting = Config.Bind("Silk", "Object Refunds", false, new ConfigDescription(
+			"Attacks that break any breakable object, like background pots, lamps and decorations, refund silk.",
+			null, new ConfigurationManagerAttributes { Order = 8 }));
 
 		UnlockMenu.Register(Config);
 		
